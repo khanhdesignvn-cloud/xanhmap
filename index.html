@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XanhMap · Khám phá Khe Sanh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5ec;color:#21352a;font:16px/1.55 system-ui,sans-serif}
+header{background:#184637;color:#fff;padding:clamp(28px,7vw,80px) max(6vw,20px)}
+h1{font-size:clamp(2rem,7vw,4rem);line-height:1.1;margin:.3em 0}
+header p{margin:0}
+main{max-width:1100px;margin:auto;padding:32px 20px 60px}
+.filters{display:flex;flex-wrap:wrap;gap:16px}
+label{display:grid;gap:6px;flex:1;min-width:210px;font-weight:650}
+input,select{font:inherit;padding:10px;border:1px solid #647d6a;border-radius:8px;background:white;color:inherit}
+#places{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+article{background:white;border:1px solid #d1dacf;border-radius:14px;padding:22px}
+h2{margin:.25em 0}
+article p{margin:.5em 0}
+small{color:#3d6150}
+</style>
+<header>
+<p>XanhMap</p>
+<h1>Khám phá Khe Sanh</h1>
+<p>Tìm địa điểm, đặc sản và trải nghiệm địa phương.</p>
+</header>
+<main>
+<div class="filters">
+<label>Tìm kiếm <input id="search" type="search" placeholder="Ví dụ: cà phê"></label>
+<label>Danh mục <select id="category"><option value="">Tất cả</option></select></label>
+</div>
+<p id="status" role="status"></p>
+<section id="places" aria-label="Địa điểm"></section>
+<p><small>Bản thử nghiệm dùng địa điểm, sản phẩm và giá minh họa.</small></p>
+</main>
+<script>
+const categories = { coffee: 'Cà phê', produce: 'Nông sản', tours: 'Trải nghiệm' };
+const places = [
+  { id: 'coffee-demo', name: 'Vườn cà phê mẫu', category: 'coffee', description: 'Tìm hiểu các dòng cà phê rang xay.' },
+  { id: 'produce-demo', name: 'Gian hàng nông sản mẫu', category: 'produce', description: 'Khám phá các đặc sản chế biến tại địa phương.' },
+  { id: 'tour-demo', name: 'Điểm trải nghiệm mẫu', category: 'tours', description: 'Tìm hiểu hành trình từ vườn cà phê đến ly.' }
+];
+const products = [
+  { placeId: 'coffee-demo', name: 'Cà phê Arabica', price: 150000, unit: 'gói' },
+  { placeId: 'produce-demo', name: 'Chuối sấy giòn', price: 85000, unit: 'gói' },
+  { placeId: 'tour-demo', name: 'Tour trải nghiệm cà phê', price: 350000, unit: 'khách' }
+];
+const search = document.querySelector('#search');
+const category = document.querySelector('#category');
+const status = document.querySelector('#status');
+const results = document.querySelector('#places');
+const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+for (const [id, label] of Object.entries(categories)) {
+  category.add(new Option(label, id));
+}
+
+function normalize(value) {
+  return value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+}
+
+function element(tag, content) {
+  const node = document.createElement(tag);
+  node.textContent = content;
+  return node;
+}
+
+function render() {
+  const query = normalize(search.value.trim());
+  const matches = places.filter(place => {
+    const names = products.filter(product => product.placeId === place.id).map(product => product.name);
+    return (!category.value || place.category === category.value) &&
+      normalize([place.name, categories[place.category], place.description, ...names].join(' ')).includes(query);
+  });
+
+  status.textContent = matches.length ? matches.length + ' địa điểm' : 'Không tìm thấy địa điểm phù hợp.';
+  results.replaceChildren();
+
+  for (const place of matches) {
+    const card = document.createElement('article');
+    card.append(element('small', categories[place.category]), element('h2', place.name), element('p', place.description));
+
+    for (const product of products.filter(item => item.placeId === place.id)) {
+      card.append(element('p', product.name + ' · ' + currency.format(product.price) + '/' + product.unit));
+    }
+    results.append(card);
+  }
+}
+
+search.addEventListener('input', render);
+category.addEventListener('change', render);
+render();
+</script>
+</html>
